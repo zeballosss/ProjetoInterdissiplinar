@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Perfil do jogador | Enciclopédia da Copa</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" th:href="@{/css/estilo.css}">
+</head>
+<body>
+<nav class="navbar navbar-dark navbar-copa">
+    <div class="container d-flex flex-wrap gap-2">
+        <a class="navbar-brand" th:href="@{/}">Enciclopédia da Copa</a>
+        <a class="btn btn-outline-light btn-sm" th:href="@{/}">Início</a>
+        <a class="btn btn-outline-light btn-sm" th:href="@{/admin/jogadores}" sec:authorize="hasRole('ADMIN')">Painel admin</a>
+        <a class="btn btn-outline-light btn-sm" th:href="@{/login}" sec:authorize="isAnonymous()">Entrar</a>
+        <a class="btn btn-outline-light btn-sm" th:href="@{/cadastro}" sec:authorize="isAnonymous()">Criar conta</a>
+        <form th:action="@{/logout}" method="post" sec:authorize="isAuthenticated()">
+            <button class="btn btn-outline-light btn-sm" type="submit">Sair</button>
+        </form>
+    </div>
+</nav>
+<div class="container mt-3">
+    <p class="alert alert-success" th:if="${mensagem}" th:text="${mensagem}">Operação realizada.</p>
+    <p class="alert alert-danger" th:if="${erro}" th:text="${erro}">Verifique os dados.</p>
+</div>
+<main class="container py-4">
+    <a class="link-success" th:href="@{/jogadores}">Voltar aos jogadores</a>
+
+    <div class="row g-4 mt-1">
+        <div class="col-md-4">
+            <img class="foto-perfil w-100 rounded object-fit-cover"
+                 th:src="${jogador.imagemUrl != null and jogador.imagemUrl != '' ? jogador.imagemUrl : '/images/foto-padrao.svg'}"
+                 th:alt="${jogador.nome}"
+                 onerror="this.onerror=null; this.src='/images/foto-padrao.svg';">
+        </div>
+        <div class="col-md-8">
+            <h1 th:text="${jogador.nome}">Nome do jogador</h1>
+            <p class="text-body-secondary" th:text="${jogador.selecao + ' · ' + jogador.posicao}">Seleção · Posição</p>
+            <dl class="row mb-3">
+                <dt class="col-sm-4">Clube</dt>
+                <dd class="col-sm-8" th:text="${jogador.clube != null ? jogador.clube : 'Não informado'}">Não informado</dd>
+                <dt class="col-sm-4" th:if="${jogador.numeroCamisa != null}">Camisa</dt>
+                <dd class="col-sm-8" th:if="${jogador.numeroCamisa != null}" th:text="${jogador.numeroCamisa}">10</dd>
+                <dt class="col-sm-4">Favoritos</dt>
+                <dd class="col-sm-8" th:text="${rotulosFavoritos[jogador.id] != null ? rotulosFavoritos[jogador.id] : '0 favoritos'}">0 favoritos</dd>
+                <dt class="col-sm-4">Nota média</dt>
+                <dd class="col-sm-8" th:text="${avaliacoes.isEmpty() ? 'Sem notas' : #numbers.formatDecimal(media, 1, 1) + ' / 5 ★ (' + avaliacoes.size() + ')'}">Sem notas</dd>
+            </dl>
+
+            <h2 class="h5">Sobre o jogador</h2>
+            <p th:text="${jogador.biografia != null and jogador.biografia != '' ? jogador.biografia : 'Ainda não há uma biografia cadastrada.'}">Biografia.</p>
+
+            <section class="border-top pt-3 mt-3" sec:authorize="isAuthenticated()">
+                <form th:action="@{/interacoes/jogadores/{id}/favoritar(id=${jogador.id})}" method="post" class="mb-3">
+                    <button class="btn" th:classappend="${favoritado} ? 'btn-outline-danger' : 'btn-outline-success'"
+                            type="submit" th:text="${favoritado} ? 'Remover dos favoritos' : 'Adicionar aos favoritos'">Adicionar aos favoritos</button>
+                </form>
+                <form th:action="@{/interacoes/jogadores/{id}/avaliar(id=${jogador.id})}" method="post">
+                    <label for="nota" class="form-label">Sua nota (1 a 5 estrelas)</label>
+                    <div class="d-flex flex-wrap gap-2">
+                        <select class="form-select w-auto" id="nota" name="nota" required>
+                            <option value="5" th:selected="${minhaNota == 5}">5 · ★★★★★</option>
+                            <option value="4" th:selected="${minhaNota == 4}">4 · ★★★★</option>
+                            <option value="3" th:selected="${minhaNota == 3}">3 · ★★★</option>
+                            <option value="2" th:selected="${minhaNota == 2}">2 · ★★</option>
+                            <option value="1" th:selected="${minhaNota == 1}">1 · ★</option>
+                        </select>
+                        <button class="btn btn-success" type="submit"
+                                th:text="${minhaNota == null ? 'Enviar avaliação' : 'Atualizar avaliação'}">Enviar avaliação</button>
+                    </div>
+                </form>
+            </section>
+
+            <p sec:authorize="isAnonymous()">
+                <a class="link-success" th:href="@{/login}">Entre na sua conta</a> para favoritar e avaliar.
+            </p>
+
+            <section class="border-top pt-3 mt-4">
+                <h2 class="h5">Notas da comunidade</h2>
+                <p th:if="${avaliacoes.isEmpty()}">Este jogador ainda não recebeu avaliações.</p>
+                <ul class="list-group list-group-flush" th:unless="${avaliacoes.isEmpty()}">
+                    <li class="list-group-item px-0 d-flex justify-content-between gap-2" th:each="avaliacao : ${avaliacoes}">
+                        <span class="text-break" th:text="${avaliacao.usuario.nome}">Nome do usuário</span>
+                        <span class="text-nowrap" th:text="${avaliacao.nota + ' / 5 ★'}">5 / 5 ★</span>
+                    </li>
+                </ul>
+            </section>
+        </div>
+    </div>
+</main>
+<footer class="border-top mt-4">
+    <p class="container py-3 mb-0 small text-secondary">Enciclopédia da Copa · Projeto interdisciplinar da ETEC</p>
+</footer>
+</body>
+</html>

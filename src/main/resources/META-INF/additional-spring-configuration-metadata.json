@@ -1,0 +1,20 @@
+{
+    "properties": [
+        {
+            "name": "app.admin.email",
+            "type": "java.lang.String",
+            "description": "E-mail da conta administrativa inicial."
+        },
+        {
+            "name": "app.admin.password",
+            "type": "java.lang.String",
+            "description": "Senha da conta administrativa inicial."
+        },
+        {
+            "name": "app.upload.dir",
+            "type": "java.lang.String",
+            "description": "Pasta onde as fotos enviadas são armazenadas.",
+            "defaultValue": "uploads"
+        }
+    ]
+}
